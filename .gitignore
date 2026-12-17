@@ -1,0 +1,9 @@
+# Built files go on the Releases page, not in git.
+*.db
+*.sqlite
+predict.txt
+en_words.txt
+rime-data.zip
+build/
+__pycache__/
+release/

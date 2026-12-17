@@ -1,0 +1,3 @@
+# Changes only for Zhuyin (Taiwan) go here. bopomofo_tw includes bopomofo, so
+# bopomofo.custom.yaml already applies; don't repeat it here or it applies twice.
+patch: {}

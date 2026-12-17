@@ -1,0 +1,39 @@
+# Banban's Rime settings. Tracked in git; everything else in this folder comes from scripts/fetch-rime.sh.
+config_version: '0.2'
+
+schema_list:
+  - schema: luna_pinyin_simp   # pinyin, Simplified output
+  - schema: luna_pinyin        # pinyin, Traditional output
+  - schema: luna_pinyin_tw     # pinyin, Traditional (Taiwan) output
+  - schema: bopomofo           # Zhuyin (大千 layout), Traditional; Simplified via the zh_hans option
+  - schema: bopomofo_tw        # Zhuyin, Traditional (Taiwan)
+
+menu:
+  page_size: 9
+
+punctuator:
+  full_shape:
+    __include: punctuation:/full_shape
+  half_shape:
+    __include: punctuation:/half_shape
+
+key_binder:
+  bindings:
+    __patch:
+      - key_bindings:/emacs_editing
+
+recognizer:
+  patterns:
+    email: "^[A-Za-z][-_.0-9A-Za-z]*@.*$"
+    url: "^(www[.]|https?:|ftp[.:]|mailto:|file:).*$|^[a-z]+[.].+$"
+
+# The on-screen keyboard has its own 中/英 key; Shift alone must not switch modes.
+ascii_composer:
+  good_old_caps_lock: true
+  switch_key:
+    Shift_L: noop
+    Shift_R: noop
+    Control_L: noop
+    Control_R: noop
+    Caps_Lock: noop
+    Eisu_toggle: noop

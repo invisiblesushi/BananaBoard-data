@@ -1,0 +1,27 @@
+# BananaBoard's changes to the Zhuyin schemas (tracked in git, applied by librime on deploy).
+# bopomofo_tw includes bopomofo, so this applies to it too.
+patch:
+  # We don't ship the stroke dictionary or a custom phrase file, so drop the stroke
+  # reverse lookup (typed with `) and the custom-phrase translator.
+  schema/dependencies: []
+  engine/translators:
+    - predict_translator
+    - punct_translator
+    - script_translator
+  # Next-word suggestions and emoji: see luna_pinyin.custom.yaml.
+  'engine/processors/@after 0': predictor
+  'engine/filters/@before 0': simplifier@emoji_suggestion
+  'switches/+':
+    - name: prediction
+      reset: 1
+    - name: emoji_suggestion
+      reset: 1
+  predictor:
+    db: predict.db
+    max_candidates: 6
+    max_iterations: 1
+  emoji_suggestion:
+    opencc_config: emoji.json
+    option_name: emoji_suggestion
+    tips: none
+    inherit_comment: false

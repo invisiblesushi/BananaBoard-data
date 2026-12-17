@@ -1,0 +1,23 @@
+# BananaBoard's changes to the pinyin schemas (tracked in git, applied by librime on deploy).
+# luna_pinyin_simp and luna_pinyin_tw include luna_pinyin, so this applies to them too.
+patch:
+  # Next-word suggestions (librime-predict): after 帥, suggest 哥, 氣 ...
+  'engine/processors/@after 0': predictor
+  'engine/translators/@before 0': predict_translator
+  # Emoji among the candidates (rime-emoji): 笑 also offers 😄. Runs before the
+  # Simplified conversion because the emoji data is in Traditional characters.
+  'engine/filters/@before 0': simplifier@emoji_suggestion
+  'switches/+':
+    - name: prediction
+      reset: 1
+    - name: emoji_suggestion
+      reset: 1
+  predictor:
+    db: predict.db        # built by scripts/make-predict-data.py
+    max_candidates: 6
+    max_iterations: 1     # suggest once after a word, not a chain of guesses
+  emoji_suggestion:
+    opencc_config: emoji.json
+    option_name: emoji_suggestion
+    tips: none
+    inherit_comment: false

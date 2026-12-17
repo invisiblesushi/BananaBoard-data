@@ -1,0 +1,223 @@
+#!/usr/bin/env python3
+"""
+Builds BananaBoard's dictionary (app/src/main/assets/dict.db) from the CC-CEDICT sorter's
+output (github.com/invisiblesushi/CC-CEDICT-Chinese-Dictionary-English-Glossary-Frequency-Sorter).
+
+The keyboard looks words up by the exact text of a candidate, so the database is a lookup
+table keyed by every written form: Simplified, Traditional and Taiwan forms. When one form
+belongs to several entries (了 is both 了 "le" and 瞭 "clear-sighted"), the most common one in
+rime-essay wins, separately for Simplified and Traditional (后 = "after" in Simplified, but
+"empress" in Traditional).
+
+    python3 scripts/make-dictionary.py <sorter>/data/output/cedict.sqlite \\
+        <sorter>/data/input/cedict_ts.u8 rime/src/main/assets/rime/essay.txt app/src/main/assets/dict.db
+
+Only words in rime-essay (and every single character) are kept: other words can never be
+a candidate. Needs: pip install opencc. Data: CC-CEDICT (CC BY-SA 4.0), so dict.db is CC BY-SA 4.0 too.
+
+Optional 5th argument: phrase-pinyin-data's pinyin.txt (MIT, github.com/mozillazg/phrase-pinyin-data).
+Phrases with no CC-CEDICT entry then get their own pinyin (行 is háng in 银行行员, xíng in 一意孤行),
+shown in the hold popup instead of each word's readings.
+"""
+import os
+import re
+import sqlite3
+import sys
+from collections import defaultdict
+
+import opencc  # noqa: E402
+
+SIMPLIFIED, TRADITIONAL = 0, 1
+TAG = re.compile(r"^\(([^)]*)\)\s+(?=\S)")   # "(coll.) cool!" but not "(question particle)"
+CJK = re.compile(r"[\u3400-\u9fff\U00020000-\U0002ffff]")
+VOWELS = {"ā": "a1", "á": "a2", "ǎ": "a3", "à": "a4", "ē": "e1", "é": "e2", "ě": "e3", "è": "e4",
+          "ī": "i1", "í": "i2", "ǐ": "i3", "ì": "i4", "ō": "o1", "ó": "o2", "ǒ": "o3", "ò": "o4",
+          "ū": "u1", "ú": "u2", "ǔ": "u3", "ù": "u4", "ǖ": "ü1", "ǘ": "ü2", "ǚ": "ü3", "ǜ": "ü4"}
+MARKS = {v: k for k, v in VOWELS.items()}
+# Senses that make a poor one-line meaning under a candidate.
+WEAK = ("surname", "variant of", "old variant", "CL:", "classifier", "used in", "see ", "abbr.",
+        "Taiwan pr.", "also written", "also pr.")
+
+
+def mark(syllable: str) -> str:
+    """CC-CEDICT pinyin "guo2" -> "guó" (tone on a/e, else the o of "ou", else the last vowel)."""
+    if not syllable[-1:].isdigit():
+        return syllable
+    tone, plain = syllable[-1], syllable[:-1].replace("u:", "ü").replace("U:", "Ü")
+    if tone == "5" or not plain:
+        return plain
+    low = plain.lower()
+    for target in ("a", "e"):
+        if target in low:
+            i = low.index(target)
+            break
+    else:
+        if "ou" in low:
+            i = low.index("o")
+        else:
+            i = max(low.rfind(v) for v in "iouü")
+            if i < 0:
+                return plain  # e.g. "r5", "m2" without a vowel
+    marked = MARKS[low[i] + tone]
+    return plain[:i] + (marked.upper() if plain[i].isupper() else marked) + plain[i + 1:]
+
+
+def readings(numbered: list[str]) -> str:
+    return ", ".join(dict.fromkeys(" ".join(mark(s) for s in r.split()) for r in numbered))
+
+
+def senses(definitions: str) -> list[list[str]]:
+    """The sorter joins glosses with "|"; ones starting with a space continue the previous sense."""
+    parts: list[str] = []
+    for part in definitions.split("|"):
+        # CC-CEDICT writes references as 裏|里[li3]; the "|" there is not a separator.
+        if parts and CJK.search(parts[-1][-1:]) and CJK.match(part):
+            parts[-1] += "|" + part
+        else:
+            parts.append(part)
+    groups: list[list[str]] = []
+    for part in parts:
+        if part.startswith(" ") and groups:
+            groups[-1].append(part.strip())
+        elif part.strip():
+            groups.append([part.strip()])
+    return groups
+
+
+def short_gloss(groups: list[list[str]], kind: str = "common") -> str:
+    """One short meaning for the candidate bar: the first sense without a (tag) or weak note.
+    Surnames and places come from the sorter already in order ("surname Chen", "Shenzhen")."""
+    if kind in ("surname", "place") and groups:
+        return groups[0][0]
+    def plain(g): return not TAG.match(g[0]) and not any(w in g[0] for w in WEAK)
+    def untagged(g): return not any(w in g[0] for w in WEAK)
+    for test in (plain, untagged, lambda g: True):
+        for g in groups:
+            if test(g):
+                text = TAG.sub("", g[0]).strip() or g[0]
+                # "Beijing municipality, capital of ... (short name 京)" -> "Beijing municipality"
+                return re.split(r" \(|, ", text)[0] if len(text) > 24 else text
+    return ""
+
+
+def read_phrase_pinyin(path: str) -> dict[str, str]:
+    """pinyin.txt: "银行行员: yín háng háng yuán", Simplified; the first reading of each phrase."""
+    phrases: dict[str, str] = {}
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            line = line.split("#", 1)[0].strip()
+            if ":" not in line:
+                continue
+            phrase, pinyin = (part.strip() for part in line.split(":", 1))
+            if len(phrase) > 1 and pinyin:
+                phrases.setdefault(phrase, pinyin)
+    return phrases
+
+
+def main(sorter_db, cedict_u8, essay_txt, out_path, phrase_pinyin_txt=None):
+    weight = defaultdict(float)
+    with open(essay_txt, encoding="utf-8") as f:
+        for line in f:
+            parts = line.rstrip("\n").split("\t")
+            if len(parts) >= 2:
+                weight[parts[0]] = max(weight[parts[0]], float(parts[1]))
+
+    # The sorter blanks "simplified" on secondary rows (了/了 next to 了/瞭); get it back.
+    # Pinyin also comes from CC-CEDICT itself: the sorter loses tone marks on "o" (wǒ -> wo).
+    simplified_of = defaultdict(set)
+    pinyin_of = defaultdict(list)     # (traditional, simplified) -> numbered readings
+    with open(cedict_u8, encoding="utf-8") as f:
+        for line in f:
+            if line.startswith("#"):
+                continue
+            m = re.match(r"(\S+) (\S+) \[([^\]]*)\]", line)
+            if not m:
+                continue
+            trad, simp, numbered = m.groups()
+            simplified_of[trad].add(simp)
+            pinyin_of[(trad, simp)].append(numbered)
+
+    t2tw, tw2t = opencc.OpenCC("t2tw"), opencc.OpenCC("tw2t")
+    sorter = sqlite3.connect(sorter_db)
+    has_kind = any(c[1] == "kind" for c in sorter.execute("PRAGMA table_info(entries)"))
+    has_short = any(c[1] == "shortGloss" for c in sorter.execute("PRAGMA table_info(entries)"))
+    rows = sorter.execute("SELECT simplified, traditional, pinyin, definitionsInEnglish, "
+                          + ("kind" if has_kind else "'common'") + ", "
+                          + ("shortGloss" if has_short else "''") + " FROM entries").fetchall()
+
+    entries = []                          # (simplified, traditional, pinyin, gloss, definitions)
+    claims = defaultdict(list)            # (word, kind) -> [(score, entry id)]
+    for simp, trad, pinyin, defs, kind, short in rows:
+        simps = {simp} if simp else simplified_of.get(trad, {trad})
+        # The keyboard only looks up candidates, and Rime's candidates come from its
+        # dictionaries, which are built on rime-essay. Words not in essay never show up.
+        if len(trad) > 1 and trad not in weight:
+            continue
+        groups = senses(defs)
+        entry_id = len(entries) + 1
+        numbered = [r for sp in sorted(simps) for r in pinyin_of.get((trad, sp), [])]
+        entries.append((min(simps), trad, readings(numbered) if numbered else pinyin.replace("|", ", "),
+                        short or short_gloss(groups, kind),   # the sorter's hand-picked short meaning wins
+                        "\n".join("; ".join(g) for g in groups)))
+        # Prefer real entries over "variant of ..." ones, then the more common word.
+        variant = all(any(w in g[0] for w in WEAK) for g in groups)
+        # essay spells 裏, CC-CEDICT 裡: count a word under all its Traditional spellings.
+        common = max(weight.get(form, 0.0) for form in (trad, t2tw.convert(trad), tw2t.convert(trad)))
+        score = (0 if variant else 1, common, 1 if simp else 0)
+        for s in simps:
+            claims[(s, SIMPLIFIED)].append((score, entry_id))
+        claims[(trad, TRADITIONAL)].append((score, entry_id))
+        for form in {t2tw.convert(trad), tw2t.convert(trad)} - {trad}:   # 裡 and 裏
+            claims[(form, TRADITIONAL)].append((score, entry_id))
+
+    if os.path.exists(out_path):
+        os.remove(out_path)
+    db = sqlite3.connect(out_path)
+    db.executescript("""
+        PRAGMA page_size = 4096;
+        CREATE TABLE entries (
+            id INTEGER PRIMARY KEY,
+            simplified TEXT NOT NULL,
+            traditional TEXT NOT NULL,
+            pinyin TEXT NOT NULL,
+            gloss TEXT NOT NULL,          -- one short meaning, for under a candidate
+            definitions TEXT NOT NULL     -- every sense, one per line
+        );
+        -- Every written form -> its entry. kind 0: as Simplified text, 1: as Traditional text.
+        CREATE TABLE words (
+            word TEXT NOT NULL,
+            kind INTEGER NOT NULL,
+            entry INTEGER NOT NULL,
+            PRIMARY KEY (word, kind)
+        ) WITHOUT ROWID;
+        -- Pinyin of phrases with no entry of their own (phrase-pinyin-data), by every written form.
+        CREATE TABLE phrase_pinyin (
+            phrase TEXT PRIMARY KEY,
+            pinyin TEXT NOT NULL
+        ) WITHOUT ROWID;
+    """)
+    db.executemany("INSERT INTO entries VALUES (?, ?, ?, ?, ?, ?)",
+                   [(i + 1, *e) for i, e in enumerate(entries)])
+    db.executemany("INSERT INTO words VALUES (?, ?, ?)",
+                   [(w, k, max(c)[1]) for (w, k), c in claims.items()])
+    phrase_count = 0
+    if phrase_pinyin_txt:
+        s2t, s2tw = opencc.OpenCC("s2t"), opencc.OpenCC("s2tw")
+        known = {w for w, _ in claims}
+        rows = {}
+        for phrase, pinyin in read_phrase_pinyin(phrase_pinyin_txt).items():
+            if phrase in known:
+                continue  # CC-CEDICT has the word, with its own pinyin
+            phrase_count += 1
+            for form in {phrase, s2t.convert(phrase), s2tw.convert(phrase)}:
+                rows.setdefault(form, pinyin)
+        db.executemany("INSERT INTO phrase_pinyin VALUES (?, ?)", sorted(rows.items()))
+    db.commit()
+    db.execute("VACUUM")
+    db.close()
+    print(f"{len(entries)} entries, {len(claims)} forms, {phrase_count} phrase readings -> {out_path} "
+          f"({os.path.getsize(out_path) / 1e6:.1f} MB)", file=sys.stderr)
+
+
+if __name__ == "__main__":
+    main(*sys.argv[1:6])
