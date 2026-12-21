@@ -4,8 +4,8 @@
 #     (https://github.com/fcitx5-android/prebuilt) -> rime/prebuilt/
 #   - Rime data: pinyin (luna_pinyin), Zhuyin (bopomofo + terra_pinyin dictionary),
 #     essay, prelude, emoji, and OpenCC data -> rime/src/main/assets/rime/
-# Tracked in git and kept: default.yaml, *.custom.yaml and predict.db (next-word data,
-# made by scripts/make-predict-data.py).
+# Tracked in git and kept: default.yaml, *.custom.yaml, predict.db (next-word data, made by
+# scripts/make-predict-data.py) and latin_words.txt (scripts/make-latin-words.py).
 #
 # Run from anywhere, in WSL or Git Bash:   bash scripts/fetch-rime.sh
 # Needs: git. Downloads roughly 60 MB; nothing is compiled.
@@ -73,7 +73,7 @@ sparse_fetch https://github.com/rime/rime-terra-pinyin.git "$TERRA_COMMIT" "$TMP
   /terra_pinyin.dict.yaml /LICENSE
 
 # Keep our own files (default.yaml and *.custom.yaml, tracked in git); replace everything else.
-find "$ASSETS_DIR" -mindepth 1 ! -name default.yaml ! -name '*.custom.yaml' ! -name predict.db \
+find "$ASSETS_DIR" -mindepth 1 ! -name default.yaml ! -name '*.custom.yaml' ! -name predict.db ! -name latin_words.txt \
   -exec rm -rf {} + 2>/dev/null || true
 mkdir -p "$ASSETS_DIR/opencc" "$ROOT/rime/licenses"
 cp "$TMP/prelude/"{key_bindings,punctuation,symbols}.yaml "$ASSETS_DIR/"

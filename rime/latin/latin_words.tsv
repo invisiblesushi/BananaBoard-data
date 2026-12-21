@@ -1,0 +1,175 @@
+# Latin-letter words used in everyday Chinese, offered when you type them in Chinese mode.
+# Columns: word, what you type (letters only, lowercase), short English meaning, source.
+# Source "cedict": spelling and meaning from CC-CEDICT (CC BY-SA 4.0). Source "bananaboard": our own list.
+# Draft: delete lines you don't want, add your own. Lines starting with # are ignored.
+#
+# English and abbreviations used as-is
+OK	ok	okay	bananaboard
+ok	ok	okay	bananaboard
+hi	hi	hi	bananaboard
+Hi	hi	hi	bananaboard
+hello	hello	hello	bananaboard
+bye	bye	bye	bananaboard
+bye bye	byebye	bye-bye	bananaboard
+yes	yes	yes	bananaboard
+no	no	no	bananaboard
+sorry	sorry	sorry	bananaboard
+thanks	thanks	thanks	bananaboard
+thx	thx	thanks	bananaboard
+lol	lol	laughing out loud	bananaboard
+LOL	lol	laughing out loud	bananaboard
+haha	haha	haha	bananaboard
+OMG	omg	oh my god	bananaboard
+nice	nice	nice	bananaboard
+cool	cool	cool	bananaboard
+fighting	fighting	go for it!	bananaboard
+KTV	ktv	karaoke box	bananaboard
+WC	wc	toilet	bananaboard
+APP	app	app	bananaboard
+app	app	app	bananaboard
+Wi-Fi	wifi	Wi-Fi	bananaboard
+WiFi	wifi	Wi-Fi	bananaboard
+email	email	email	bananaboard
+Email	email	email	bananaboard
+PDF	pdf	PDF file	bananaboard
+PPT	ppt	slides (PowerPoint)	bananaboard
+Excel	excel	spreadsheet	bananaboard
+Word	word	Word document	bananaboard
+USB	usb	USB	bananaboard
+SIM卡	simka	SIM card	bananaboard
+ATM	atm	cash machine	bananaboard
+GPS	gps	GPS	bananaboard
+QR code	qrcode	QR code	bananaboard
+VIP	vip	VIP	bananaboard
+CEO	ceo	CEO	bananaboard
+HR	hr	human resources	bananaboard
+PM	pm	project manager; p.m.	bananaboard
+AM	am	a.m.	bananaboard
+DIY	diy	do it yourself	bananaboard
+SOP	sop	standard procedure	bananaboard
+FAQ	faq	FAQ	bananaboard
+MRT	mrt	metro (Taipei MRT)	bananaboard
+VPN	vpn	VPN	bananaboard
+AI	ai	AI	bananaboard
+IG	ig	Instagram	bananaboard
+FB	fb	Facebook	bananaboard
+YT	yt	YouTube	bananaboard
+DM	dm	direct message	bananaboard
+PO	po	to post	bananaboard
+tag	tag	to tag (someone)	bananaboard
+emoji	emoji	emoji	bananaboard
+selfie	selfie	selfie	bananaboard
+vlog	vlog	vlog	bananaboard
+live	live	livestream	bananaboard
+Q&A	qa	Q&A	bananaboard
+CPU	cpu	CPU	bananaboard
+GPU	gpu	GPU	bananaboard
+PC	pc	PC	bananaboard
+iPad	ipad	iPad	bananaboard
+MV	mv	music video	bananaboard
+DJ	dj	DJ	bananaboard
+BBQ	bbq	barbecue	bananaboard
+SPA	spa	spa	bananaboard
+SUV	suv	SUV	bananaboard
+NBA	nba	NBA	bananaboard
+MVP	mvp	most valuable player	bananaboard
+GG	gg	game over	bananaboard
+CD	cd	CD	bananaboard
+DVD	dvd	DVD	bananaboard
+TV	tv	TV	bananaboard
+3Q	sanq	thank you	cedict
+88	baba	bye-bye	bananaboard
+#
+# Brands and apps
+iPhone	iphone	iPhone	bananaboard
+Android	android	Android	bananaboard
+Google	google	Google	bananaboard
+LINE	line	LINE (chat app)	bananaboard
+WhatsApp	whatsapp	WhatsApp	bananaboard
+WeChat	wechat	WeChat	bananaboard
+YouTube	youtube	YouTube	bananaboard
+Instagram	instagram	Instagram	bananaboard
+Facebook	facebook	Facebook	bananaboard
+Threads	threads	Threads	bananaboard
+TikTok	tiktok	TikTok	bananaboard
+Netflix	netflix	Netflix	bananaboard
+Spotify	spotify	Spotify	bananaboard
+Uber	uber	Uber	bananaboard
+Uber Eats	ubereats	Uber Eats	bananaboard
+foodpanda	foodpanda	foodpanda	bananaboard
+Dcard	dcard	Dcard (forum)	bananaboard
+PTT	ptt	PTT (forum)	bananaboard
+Switch	switch	Nintendo Switch	bananaboard
+PS5	psfive	PlayStation 5	bananaboard
+7-11	seveneleven	7-Eleven	bananaboard
+Costco	costco	Costco	bananaboard
+IKEA	ikea	IKEA	bananaboard
+Gogoro	gogoro	Gogoro scooter	bananaboard
+#
+# Mixed words from CC-CEDICT (typed as pinyin + letters)
+卡拉OK	kalaok	karaoke	cedict
+唱K	changk	to sing karaoke	cedict
+K歌	kge	karaoke	cedict
+OK绷	okbeng	band-aid	cedict
+T恤	txu	T-shirt	cedict
+AA制	aazhi	to split the bill	cedict
+U盘	upan	USB flash drive	cedict
+B站	bzhan	Bilibili	cedict
+X光	xguang	X-ray	cedict
+C位	cwei	centre stage	cedict
+C盘	cpan	C drive	cedict
+CP	cp	couple (fans' pairing)	cedict
+CP值	cpzhi	value for money	cedict
+磕CP	kecp	to ship a couple	cedict
+PK	pk	to take on; showdown	cedict
+NG	ng	blooper; no good	cedict
+OS	os	inner voice	cedict
+PUA	pua	to manipulate (someone)	cedict
+P图	ptu	to photoshop	cedict
+PO文	powen	to post	cedict
+Q	q	cute	cedict
+Q弹	qtan	springy (food)	cedict
+香Q	xiangq	tasty and springy	cedict
+UP主	upzhu	uploader	cedict
+大V	dav	influencer	cedict
+e人	eren	extrovert	cedict
+i人	iren	introvert	cedict
+ins	ins	Instagram	cedict
+cos	cos	cosplay	cedict
+coser	coser	cosplayer	cedict
+mua	mua	mwah (kiss)	cedict
+打call	dacall	to cheer on	cedict
+小case	xiaocase	a piece of cake	cedict
+母胎solo	mutaisolo	never dated	cedict
+巴比Q	babiq	BBQ	cedict
+Tony老师	tonylaoshi	hairdresser	cedict
+T台	ttai	catwalk	cedict
+Z世代	zshidai	Gen Z	cedict
+3C	sanc	consumer electronics	cedict
+3D打印	sanddayin	3D printing	cedict
+4S店	sisdian	car dealership	cedict
+ACG	acg	anime, comics and games	cedict
+A咖	aka	A-list	cedict
+A货	ahuo	good-quality fake	cedict
+B超	bchao	ultrasound scan	cedict
+JK制服	jkzhifu	school uniform (Japanese style)	cedict
+K书	kshu	to cram (study)	cedict
+IP	ip	IP; franchise	cedict
+哆啦A梦	duolaameng	Doraemon	cedict
+阿Q	aq	Ah Q (Lu Xun)	cedict
+#
+# Sexual and adult slang from CC-CEDICT
+3P	sanp	threesome	cedict
+三P	sanp	threesome	cedict
+群P	qunp	group sex	cedict
+约P	yuep	hookup	cedict
+A片	apian	porn film	cedict
+G点	gdian	G-spot	cedict
+G弦裤	gxianku	G-string	cedict
+T字裤	tziku	thong (underwear)	cedict
+U凸内裤	utuneiku	pouch briefs	cedict
+L照	lzhao	nude photo	cedict
+抖M	doum	masochist	cedict
+V沟	vgou	cleavage	cedict
+齐B小短裙	qibxiaoduanqun	micro-miniskirt	cedict
+齐B短裙	qibduanqun	micro-miniskirt	cedict

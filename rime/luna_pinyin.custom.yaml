@@ -4,6 +4,9 @@ patch:
   # Next-word suggestions (librime-predict): after 帥, suggest 哥, 氣 ...
   'engine/processors/@after 0': predictor
   'engine/translators/@before 0': predict_translator
+  # Latin-letter words used in Chinese (OK, KTV, APP, 卡拉OK, T恤): rime/latin/latin_words.tsv,
+  # built into latin_words.txt by scripts/make-latin-words.py. Exact letters only.
+  'engine/translators/@after 0': table_translator@latin_words
   # Emoji among the candidates (rime-emoji): 笑 also offers 😄. Runs before the
   # Simplified conversion because the emoji data is in Traditional characters.
   'engine/filters/@before 0': simplifier@emoji_suggestion
@@ -16,6 +19,13 @@ patch:
     db: predict.db        # built by scripts/make-predict-data.py
     max_candidates: 6
     max_iterations: 1     # suggest once after a word, not a chain of guesses
+  latin_words:
+    dictionary: ""
+    user_dict: latin_words
+    db_class: stabledb
+    enable_completion: false
+    enable_sentence: false
+    initial_quality: 1     # above pinyin results, so "ok" shows OK first
   emoji_suggestion:
     opencc_config: emoji.json
     option_name: emoji_suggestion

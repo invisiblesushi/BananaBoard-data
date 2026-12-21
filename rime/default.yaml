@@ -1,4 +1,4 @@
-# Banban's Rime settings. Tracked in git; everything else in this folder comes from scripts/fetch-rime.sh.
+# BananaBoard's Rime settings. Tracked in git; everything else in this folder comes from scripts/fetch-rime.sh.
 config_version: '0.2'
 
 schema_list:

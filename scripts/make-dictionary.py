@@ -15,6 +15,9 @@ rime-essay wins, separately for Simplified and Traditional (后 = "after" in Sim
 Only words in rime-essay (and every single character) are kept: other words can never be
 a candidate. Needs: pip install opencc. Data: CC-CEDICT (CC BY-SA 4.0), so dict.db is CC BY-SA 4.0 too.
 
+Optional 6th argument: rime/latin/latin_words.tsv. Its words (OK, KTV, 卡拉OK) get their short
+meaning from the list, unless CC-CEDICT already has them.
+
 Optional 5th argument: phrase-pinyin-data's pinyin.txt (MIT, github.com/mozillazg/phrase-pinyin-data).
 Phrases with no CC-CEDICT entry then get their own pinyin (行 is háng in 银行行员, xíng in 一意孤行),
 shown in the hold popup instead of each word's readings.
@@ -114,7 +117,19 @@ def read_phrase_pinyin(path: str) -> dict[str, str]:
     return phrases
 
 
-def main(sorter_db, cedict_u8, essay_txt, out_path, phrase_pinyin_txt=None):
+def read_latin_words(path: str) -> list[tuple[str, str]]:
+    """latin_words.tsv: (word, meaning) for each line; '#' lines are comments."""
+    words = []
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            parts = line.rstrip("\n").split("\t")
+            if line.startswith("#") or len(parts) < 3 or not parts[0].strip():
+                continue
+            words.append((parts[0].strip(), parts[2].strip()))
+    return words
+
+
+def main(sorter_db, cedict_u8, essay_txt, out_path, phrase_pinyin_txt=None, latin_words_tsv=None):
     weight = defaultdict(float)
     with open(essay_txt, encoding="utf-8") as f:
         for line in f:
@@ -196,6 +211,22 @@ def main(sorter_db, cedict_u8, essay_txt, out_path, phrase_pinyin_txt=None):
             pinyin TEXT NOT NULL
         ) WITHOUT ROWID;
     """)
+    if latin_words_tsv:
+        # Latin-letter words (OK, KTV, 卡拉OK): the list's meaning, unless CC-CEDICT has the word.
+        s2t = opencc.OpenCC("s2t")
+        known = {w for w, _ in claims}
+        added = 0
+        for word, meaning in read_latin_words(latin_words_tsv):
+            trad = s2t.convert(word)
+            if word in known or trad in known or not meaning:
+                continue
+            entries.append((word, trad, "", meaning, meaning))
+            entry_id = len(entries)
+            claims[(word, SIMPLIFIED)].append((1, entry_id))
+            claims[(trad, TRADITIONAL)].append((1, entry_id))
+            known.update((word, trad))
+            added += 1
+        print(f"{added} Latin-letter words added from {latin_words_tsv}")
     db.executemany("INSERT INTO entries VALUES (?, ?, ?, ?, ?, ?)",
                    [(i + 1, *e) for i, e in enumerate(entries)])
     db.executemany("INSERT INTO words VALUES (?, ?, ?)",
@@ -220,4 +251,4 @@ def main(sorter_db, cedict_u8, essay_txt, out_path, phrase_pinyin_txt=None):
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:6])
+    main(*sys.argv[1:7])
