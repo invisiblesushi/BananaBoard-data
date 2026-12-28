@@ -2,6 +2,11 @@
 
 The open data files inside [BananaBoard](https://github.com/invisiblesushi), a Chinese keyboard for Android with English meanings under each suggestion, and the scripts that build them.
 
+<p>
+  <img src="screenshots/meanings.jpg" alt="BananaBoard showing English meanings under Chinese suggestions" width="300">
+  <img src="screenshots/word-card.jpg" alt="BananaBoard word card with the meanings of one word" width="300">
+</p>
+
 The BananaBoard app itself is closed source. Its data comes from open projects whose licences ask that the data, and changes to it, stay available to everyone. This repository is where they are.
 
 **Download:** the built files for each app version are on the [Releases](../../releases) page, one release per app version (tag `v<app version>`). They are not kept in git, so the history stays small.
