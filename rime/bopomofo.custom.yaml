@@ -8,6 +8,9 @@ patch:
     - predict_translator
     - punct_translator
     - script_translator
+  # Suggestions are tapped, never picked by number. Without this, a tone mark that doesn't fit
+  # (they are the keys 3 4 6 7) picks the 3rd, 4th ... suggestion. Capitals are never sent here.
+  menu/alternative_select_keys: ABCDEFGHI
   # Next-word suggestions and emoji: see luna_pinyin.custom.yaml.
   'engine/processors/@after 0': predictor
   'engine/filters/@before 0': simplifier@emoji_suggestion

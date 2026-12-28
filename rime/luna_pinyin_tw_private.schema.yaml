@@ -1,0 +1,15 @@
+# encoding: utf-8
+# BananaBoard: luna_pinyin_tw for private fields (incognito tabs): the user dictionary is off, so typing there
+# is neither learned nor suggested from learned words. Used by RimeEngine.setLearning.
+
+__include: luna_pinyin_tw.schema:/
+
+__patch:
+  translator/enable_user_dict: false
+
+schema:
+  schema_id: luna_pinyin_tw_private
+  name: 朙月拼音·臺灣正體（私密）
+
+translator:
+  prism: luna_pinyin_tw_private

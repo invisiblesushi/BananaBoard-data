@@ -3,6 +3,10 @@
 Builds BananaBoard's dictionary (app/src/main/assets/dict.db) from the CC-CEDICT sorter's
 output (github.com/invisiblesushi/CC-CEDICT-Chinese-Dictionary-English-Glossary-Frequency-Sorter).
 
+The sorter decides what words mean: the order of the meanings and the short one under a candidate. Wrong
+meaning? Fix it there (Sorting/Data/common-glosses.tsv), run the sorter, then this script, which only
+picks the words the keyboard can suggest and makes them quick to look up.
+
 The keyboard looks words up by the exact text of a candidate, so the database is a lookup
 table keyed by every written form: Simplified, Traditional and Taiwan forms. When one form
 belongs to several entries (了 is both 了 "le" and 瞭 "clear-sighted"), the most common one in
@@ -37,8 +41,8 @@ VOWELS = {"ā": "a1", "á": "a2", "ǎ": "a3", "à": "a4", "ē": "e1", "é": "e2"
           "ī": "i1", "í": "i2", "ǐ": "i3", "ì": "i4", "ō": "o1", "ó": "o2", "ǒ": "o3", "ò": "o4",
           "ū": "u1", "ú": "u2", "ǔ": "u3", "ù": "u4", "ǖ": "ü1", "ǘ": "ü2", "ǚ": "ü3", "ǜ": "ü4"}
 MARKS = {v: k for k, v in VOWELS.items()}
-# Senses that make a poor one-line meaning under a candidate.
-WEAK = ("surname", "variant of", "old variant", "CL:", "classifier", "used in", "see ", "abbr.",
+# Entries with only such senses lose a shared written form to a real word.
+WEAK = ("surname", "variant of", "old variant", "CL:", "classifier", "used in", "abbr.",
         "Taiwan pr.", "also written", "also pr.")
 
 
@@ -87,20 +91,10 @@ def senses(definitions: str) -> list[list[str]]:
     return groups
 
 
-def short_gloss(groups: list[list[str]], kind: str = "common") -> str:
-    """One short meaning for the candidate bar: the first sense without a (tag) or weak note.
-    Surnames and places come from the sorter already in order ("surname Chen", "Shenzhen")."""
-    if kind in ("surname", "place") and groups:
-        return groups[0][0]
-    def plain(g): return not TAG.match(g[0]) and not any(w in g[0] for w in WEAK)
-    def untagged(g): return not any(w in g[0] for w in WEAK)
-    for test in (plain, untagged, lambda g: True):
-        for g in groups:
-            if test(g):
-                text = TAG.sub("", g[0]).strip() or g[0]
-                # "Beijing municipality, capital of ... (short name 京)" -> "Beijing municipality"
-                return re.split(r" \(|, ", text)[0] if len(text) > 24 else text
-    return ""
+def is_weak(sense: str) -> bool:
+    # "see 深圳市" is a cross-reference; "see you tomorrow" is a meaning.
+    text = TAG.sub("", sense)
+    return any(w in sense for w in WEAK) or (text.startswith("see ") and bool(CJK.search(text)))
 
 
 def read_phrase_pinyin(path: str) -> dict[str, str]:
@@ -154,15 +148,13 @@ def main(sorter_db, cedict_u8, essay_txt, out_path, phrase_pinyin_txt=None, lati
 
     t2tw, tw2t = opencc.OpenCC("t2tw"), opencc.OpenCC("tw2t")
     sorter = sqlite3.connect(sorter_db)
-    has_kind = any(c[1] == "kind" for c in sorter.execute("PRAGMA table_info(entries)"))
-    has_short = any(c[1] == "shortGloss" for c in sorter.execute("PRAGMA table_info(entries)"))
-    rows = sorter.execute("SELECT simplified, traditional, pinyin, definitionsInEnglish, "
-                          + ("kind" if has_kind else "'common'") + ", "
-                          + ("shortGloss" if has_short else "''") + " FROM entries").fetchall()
+    rows = sorter.execute("SELECT simplified, traditional, pinyin, definitionsInEnglish, shortGloss FROM entries").fetchall()
+    if any(not short for *_, short in rows):
+        sys.exit(f"{sorter_db} has words without a short meaning. Update the sorter, run it, then try again.")
 
-    entries = []                          # (simplified, traditional, pinyin, gloss, definitions)
+    entries = []                          # (simplified, traditional, pinyin, gloss, definitions, freq)
     claims = defaultdict(list)            # (word, kind) -> [(score, entry id)]
-    for simp, trad, pinyin, defs, kind, short in rows:
+    for simp, trad, pinyin, defs, short in rows:
         simps = {simp} if simp else simplified_of.get(trad, {trad})
         # The keyboard only looks up candidates, and Rime's candidates come from its
         # dictionaries, which are built on rime-essay. Words not in essay never show up.
@@ -172,12 +164,18 @@ def main(sorter_db, cedict_u8, essay_txt, out_path, phrase_pinyin_txt=None, lati
         entry_id = len(entries) + 1
         numbered = [r for sp in sorted(simps) for r in pinyin_of.get((trad, sp), [])]
         entries.append((min(simps), trad, readings(numbered) if numbered else pinyin.replace("|", ", "),
-                        short or short_gloss(groups, kind),   # the sorter's hand-picked short meaning wins
-                        "\n".join("; ".join(g) for g in groups)))
+                        short, "\n".join("; ".join(g) for g in groups), 0))
         # Prefer real entries over "variant of ..." ones, then the more common word.
-        variant = all(any(w in g[0] for w in WEAK) for g in groups)
+        variant = all(is_weak(g[0]) for g in groups)
         # essay spells 裏, CC-CEDICT 裡: count a word under all its Traditional spellings.
         common = max(weight.get(form, 0.0) for form in (trad, t2tw.convert(trad), tw2t.convert(trad)))
+        # For the English search, which lists common words first. A word counts under its other spellings
+        # (為 and 爲, 吃 and 喫), but not one that is a word of its own: 㕥 "old variant of 以" is rare, 以 isn't.
+        spellings = {trad} if variant else {trad, *({simp} if simp else ()), *({"喫"} if trad == "吃" else ())} | {
+            form for form in (t2tw.convert(trad), tw2t.convert(trad))
+            if form not in simplified_of or simplified_of[form] & simps}
+        most = max(weight.get(form, 0.0) for form in spellings)
+        entries[-1] = (*entries[-1][:-1], int(most))
         score = (0 if variant else 1, common, 1 if simp else 0)
         for s in simps:
             claims[(s, SIMPLIFIED)].append((score, entry_id))
@@ -185,9 +183,7 @@ def main(sorter_db, cedict_u8, essay_txt, out_path, phrase_pinyin_txt=None, lati
         for form in {t2tw.convert(trad), tw2t.convert(trad)} - {trad}:   # 裡 and 裏
             claims[(form, TRADITIONAL)].append((score, entry_id))
 
-    if os.path.exists(out_path):
-        os.remove(out_path)
-    db = sqlite3.connect(out_path)
+    db = sqlite3.connect(":memory:")  # written at the end: a failed run must not cost a working dictionary
     db.executescript("""
         PRAGMA page_size = 4096;
         CREATE TABLE entries (
@@ -196,7 +192,8 @@ def main(sorter_db, cedict_u8, essay_txt, out_path, phrase_pinyin_txt=None, lati
             traditional TEXT NOT NULL,
             pinyin TEXT NOT NULL,
             gloss TEXT NOT NULL,          -- one short meaning, for under a candidate
-            definitions TEXT NOT NULL     -- every sense, one per line
+            definitions TEXT NOT NULL,    -- every sense, one per line
+            freq INTEGER NOT NULL         -- how common the word is in rime-essay
         );
         -- Every written form -> its entry. kind 0: as Simplified text, 1: as Traditional text.
         CREATE TABLE words (
@@ -220,14 +217,14 @@ def main(sorter_db, cedict_u8, essay_txt, out_path, phrase_pinyin_txt=None, lati
             trad = s2t.convert(word)
             if word in known or trad in known or not meaning:
                 continue
-            entries.append((word, trad, "", meaning, meaning))
+            entries.append((word, trad, "", meaning, meaning, int(weight.get(trad, 0.0))))
             entry_id = len(entries)
             claims[(word, SIMPLIFIED)].append((1, entry_id))
             claims[(trad, TRADITIONAL)].append((1, entry_id))
             known.update((word, trad))
             added += 1
         print(f"{added} Latin-letter words added from {latin_words_tsv}")
-    db.executemany("INSERT INTO entries VALUES (?, ?, ?, ?, ?, ?)",
+    db.executemany("INSERT INTO entries VALUES (?, ?, ?, ?, ?, ?, ?)",
                    [(i + 1, *e) for i, e in enumerate(entries)])
     db.executemany("INSERT INTO words VALUES (?, ?, ?)",
                    [(w, k, max(c)[1]) for (w, k), c in claims.items()])
@@ -244,7 +241,9 @@ def main(sorter_db, cedict_u8, essay_txt, out_path, phrase_pinyin_txt=None, lati
                 rows.setdefault(form, pinyin)
         db.executemany("INSERT INTO phrase_pinyin VALUES (?, ?)", sorted(rows.items()))
     db.commit()
-    db.execute("VACUUM")
+    if os.path.exists(out_path):
+        os.remove(out_path)
+    db.execute("VACUUM INTO ?", (out_path,))
     db.close()
     print(f"{len(entries)} entries, {len(claims)} forms, {phrase_count} phrase readings -> {out_path} "
           f"({os.path.getsize(out_path) / 1e6:.1f} MB)", file=sys.stderr)

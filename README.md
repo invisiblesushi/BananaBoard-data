@@ -15,7 +15,7 @@ The BananaBoard app itself is closed source. Its data comes from open projects w
 | `en_words.txt` | The 40,000 most common English words, for English suggestions | [wordfreq](https://github.com/rspeer/wordfreq) | CC BY-SA 4.0 |
 | `rime-data.zip` | The Rime input data the app ships: pinyin and Zhuyin schemas and dictionaries, emoji, OpenCC conversion data | [rime-luna-pinyin](https://github.com/rime/rime-luna-pinyin), [rime-bopomofo](https://github.com/rime/rime-bopomofo), [rime-terra-pinyin](https://github.com/rime/rime-terra-pinyin), [rime-prelude](https://github.com/rime/rime-prelude), [rime-essay](https://github.com/rime/rime-essay), [rime-emoji](https://github.com/rime/rime-emoji) (LGPL-3.0); [OpenCC](https://github.com/BYVoid/OpenCC) (Apache-2.0) | Each its own |
 | `latin_words.txt` (in `rime-data.zip`) | Latin-letter words used in everyday Chinese (OK, KTV, 卡拉OK), offered when typed in Chinese mode | `rime/latin/latin_words.tsv` (in git): some entries from CC-CEDICT, the rest written for BananaBoard | CC BY-SA 4.0 |
-| `rime/` (in git) | BananaBoard's Rime settings and its changes to the schemas (`*.custom.yaml`) | | LGPL-3.0, like the schemas they change |
+| `rime/` (in git) | BananaBoard's Rime settings, its changes to the schemas (`*.custom.yaml`) and its no-learning schemas for private fields (`*_private.schema.yaml`) | | LGPL-3.0, like the schemas they change |
 | `scripts/` (in git) | The scripts that build the files above | | MIT |
 
 Details and full licence texts: [LICENSE.md](LICENSE.md) and [licenses/](licenses/).
@@ -24,7 +24,7 @@ Details and full licence texts: [LICENSE.md](LICENSE.md) and [licenses/](license
 
 Needs Python 3 with `pip install opencc wordfreq`, plus git and a C++ compiler for `predict.db`.
 
-**`dict.db`**: run the [CC-CEDICT sorter](https://github.com/invisiblesushi/CC-CEDICT-Chinese-Dictionary-English-Glossary-Frequency-Sorter) first (it makes `cedict.sqlite`), and clone phrase-pinyin-data. Then:
+**`dict.db`**: run the [CC-CEDICT sorter](https://github.com/invisiblesushi/CC-CEDICT-Chinese-Dictionary-English-Glossary-Frequency-Sorter) first (it makes `cedict.sqlite`; it decides the order of the meanings and the short one, using a hand-picked list and, if you have run its AI Glosses project, a local AI model's choices), and clone phrase-pinyin-data. Then:
 
 ```bash
 python3 scripts/make-dictionary.py \

@@ -72,8 +72,8 @@ sparse_fetch https://github.com/rime/rime-emoji.git "$EMOJI_COMMIT" "$TMP/emoji"
 sparse_fetch https://github.com/rime/rime-terra-pinyin.git "$TERRA_COMMIT" "$TMP/terra" \
   /terra_pinyin.dict.yaml /LICENSE
 
-# Keep our own files (default.yaml and *.custom.yaml, tracked in git); replace everything else.
-find "$ASSETS_DIR" -mindepth 1 ! -name default.yaml ! -name '*.custom.yaml' ! -name predict.db ! -name latin_words.txt \
+# Keep our own files (default.yaml, *.custom.yaml and *_private.schema.yaml, tracked in git); replace everything else.
+find "$ASSETS_DIR" -mindepth 1 ! -name default.yaml ! -name '*.custom.yaml' ! -name '*_private.schema.yaml' ! -name predict.db ! -name latin_words.txt \
   -exec rm -rf {} + 2>/dev/null || true
 mkdir -p "$ASSETS_DIR/opencc" "$ROOT/rime/licenses"
 cp "$TMP/prelude/"{key_bindings,punctuation,symbols}.yaml "$ASSETS_DIR/"

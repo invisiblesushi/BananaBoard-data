@@ -7,6 +7,12 @@ schema_list:
   - schema: luna_pinyin_tw     # pinyin, Traditional (Taiwan) output
   - schema: bopomofo           # Zhuyin (大千 layout), Traditional; Simplified via the zh_hans option
   - schema: bopomofo_tw        # Zhuyin, Traditional (Taiwan)
+  # The same without learning words, for private fields (incognito tabs).
+  - schema: luna_pinyin_simp_private
+  - schema: luna_pinyin_private
+  - schema: luna_pinyin_tw_private
+  - schema: bopomofo_private
+  - schema: bopomofo_tw_private
 
 menu:
   page_size: 9

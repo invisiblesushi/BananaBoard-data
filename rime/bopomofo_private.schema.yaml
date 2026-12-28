@@ -1,0 +1,15 @@
+# encoding: utf-8
+# BananaBoard: bopomofo for private fields (incognito tabs): the user dictionary is off, so typing there
+# is neither learned nor suggested from learned words. Used by RimeEngine.setLearning.
+
+__include: bopomofo.schema:/
+
+__patch:
+  translator/enable_user_dict: false
+
+schema:
+  schema_id: bopomofo_private
+  name: 注音（私密）
+
+translator:
+  prism: bopomofo_private
